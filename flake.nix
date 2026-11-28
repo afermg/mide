@@ -16,17 +16,25 @@
           pkgs = nixpkgs.legacyPackages.${system};
         in
         {
-          default = pkgs.mkShellNoCC {
-            packages = with pkgs; [
-              uv
-              python314
-              python313
-              python312
-              python311
-            ];
-            UV_NO_MANAGED_PYTHON = "1";
-            UV_PYTHON_DOWNLOADS = "never";
-          };
+          default = pkgs.mkShellNoCC (
+            {
+              packages = with pkgs; [
+                uv
+                python314
+                python313
+                python312
+                python311
+              ];
+              UV_NO_MANAGED_PYTHON = "1";
+              UV_PYTHON_DOWNLOADS = "never";
+            }
+            // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+              LD_LIBRARY_PATH = nixpkgs.lib.makeLibraryPath [
+                pkgs.stdenv.cc.cc.lib
+                pkgs.zlib
+              ];
+            }
+          );
         }
       );
     };

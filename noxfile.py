@@ -21,7 +21,7 @@ def sync(session: nox.Session, group: str, *options: str) -> None:
 @nox.session(python=PYTHON_VERSIONS)
 def tests(session: nox.Session) -> None:
     """Test the installed package."""
-    sync(session, "test", "--no-editable")
+    sync(session, "test", "--no-editable", "--extra", "numba")
     session.run("pytest", "-q", *session.posargs)
 
 
