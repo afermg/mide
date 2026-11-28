@@ -1,8 +1,6 @@
 # Mide
 
-Segmentation-free descriptors for images. Version `0.0.3` adds optional GPU
-acceleration. Version `0.0.2` packages the CPU feature extractors used in the
-compression-baseline blogpost draft.
+Segmentation-free descriptors for images.
 
 ```sh
 pip install 'mide==0.0.3'
