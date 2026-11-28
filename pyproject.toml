@@ -1,6 +1,6 @@
 [project]
 name = "mide"
-version = "0.0.2"
+version = "0.0.3"
 description = "Segmentation-free descriptors for images"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -8,6 +8,7 @@ dependencies = ["imagecodecs>=2026.3.6", "numpy>=2"]
 
 [project.optional-dependencies]
 numba = ["numba>=0.68.1"]
+gpu = ["torch>=2.10"]
 
 [project.urls]
 Source = "https://github.com/afermg/mide"
@@ -26,5 +27,5 @@ build-backend = "hatchling.build"
 packages = ["src/mide"]
 
 [[tool.mypy.overrides]]
-module = "numba"
+module = ["numba", "torch"]
 ignore_missing_imports = true

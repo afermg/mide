@@ -1,10 +1,11 @@
 # Mide
 
-Segmentation-free descriptors for images. Version `0.0.2` packages the CPU
-feature extractors used in the compression-baseline blogpost draft.
+Segmentation-free descriptors for images. Version `0.0.3` adds optional GPU
+acceleration. Version `0.0.2` packages the CPU feature extractors used in the
+compression-baseline blogpost draft.
 
 ```sh
-pip install 'mide==0.0.2'
+pip install 'mide==0.0.3'
 ```
 
 ```python
@@ -34,12 +35,35 @@ aggregates sites into wells.
   sizes; use the checked-in `uv.lock` for the tested environment.
 - **Intensity:** Mean, population standard deviation, and percentiles 10, 50,
   and 90 of raw pixels and of complete 128 × 128 tile means, per channel.
-- **Accelerated CPU:** Install `mide[numba]==0.0.2` and pass `backend="numba"`
+- **Accelerated CPU:** Install `mide[numba]==0.0.3` and pass `backend="numba"`
   to use the compiled kernels. For compression, this is the draft's
   MED/HybridUint entropy estimate, **not** the size of a JPEG-XL bitstream.
   `compression_profile(..., backend="numba", parallel=True)` parallelizes
-  channels, tiles and residuals. The experimental GPU timing code is not
-  part of this release.
+  channels, tiles and residuals.
+
+## Optional GPU backend
+
+Install with `pip install 'mide[gpu]==0.0.3'`. The GPU backend
+requires a CUDA-enabled PyTorch build and a visible NVIDIA GPU; install the
+PyTorch build that matches your driver if your package index defaults to a
+CPU-only or incompatible build. The default CPU backends do not import PyTorch.
+
+```python
+from mide import mean_intensity
+
+estimated_bpp = bits_per_pixel(images["DNA"], backend="gpu")
+estimated_profile = compression_profile(images, backend="gpu", include_mean=True)
+mean = mean_intensity(images["DNA"], backend="gpu")
+```
+
+The GPU computes the blog benchmark's MED/HybridUint entropy estimate with its
+exact token bit-length correction. Like `backend="numba"`, it estimates bpp
+without encoding a JPEG-XL bitstream. The profile has the same keys and order;
+float32 reduction order can cause small differences in cross-channel residual
+features and means. `intensity_profile` stays CPU-only, and `parallel=True`
+is still Numba-only. Inputs remain NumPy arrays, so GPU calls include host-device
+transfers and may not be faster on small inputs. Use `CUDA_VISIBLE_DEVICES`
+to select a GPU; `backend="gpu"` never falls back to CPU.
 
 ## Development checks
 
@@ -54,6 +78,11 @@ On Linux (x86-64 or ARM64) and Apple Silicon macOS, the shell supplies Python
 same `uv.lock` as GitHub Actions. Without Nix, use
 `uv run --locked --only-dev nox` with those Python versions available. Append
 `-s tests-3.14`, `-s mypy-3.14`, or `-s lint` to run just one session.
+GPU tests are opt-in. With an idle, compatible CUDA device selected, run:
+
+```sh
+MIDE_TEST_GPU=1 uv run --locked --extra gpu --extra numba --group test pytest -q tests/test_gpu.py
+```
 
 ## Release setup
 

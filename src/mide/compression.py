@@ -15,9 +15,9 @@ from ._images import (
     check_image,
     describe,
 )
-from .intensity import _numba_kernels
+from .intensity import _gpu_backend, _numba_kernels
 
-CompressionBackend = Literal["jpegxl", "numba"]
+CompressionBackend = Literal["jpegxl", "numba", "gpu"]
 SCALES = (1, 2, 4, 8)
 
 
@@ -31,7 +31,7 @@ def _jpegxl(image: Image) -> float:
 def bits_per_pixel(
     image: Image, *, backend: CompressionBackend = "jpegxl", shift: int = 4
 ) -> float:
-    """Measure JPEG-XL bits per pixel or estimate them with the Numba backend."""
+    """Measure JPEG-XL bits per pixel or estimate them with Numba or CUDA."""
     check_image(image)
     if not isinstance(shift, int) or not 0 <= shift <= 15:
         raise ValueError("shift must be an integer from 0 to 15")
@@ -39,6 +39,8 @@ def bits_per_pixel(
         return _jpegxl(image >> np.uint16(shift))
     if backend == "numba":
         return float(_numba_kernels().bpp(image, shift))
+    if backend == "gpu":
+        return float(_gpu_backend().bits_per_pixel(image, shift))
     raise ValueError(f"Unknown compression backend: {backend}")
 
 
@@ -168,8 +170,10 @@ def compression_profile(
     check_channels(images)
     if backend == "numba":
         return _numba_profile(images, include_mean, parallel)
+    if backend in ("jpegxl", "gpu") and parallel:
+        raise ValueError("parallel is only supported by the numba backend")
     if backend == "jpegxl":
-        if parallel:
-            raise ValueError("parallel is only supported by the numba backend")
         return _jpegxl_profile(images, include_mean)
+    if backend == "gpu":
+        return dict(_gpu_backend().compression_profile(images, SCALES, include_mean))
     raise ValueError(f"Unknown compression backend: {backend}")

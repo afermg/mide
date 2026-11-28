@@ -7,6 +7,7 @@ import numpy as np
 from ._images import STATISTICS, TILE_SIZE, Image, check_channels, check_image, describe
 
 IntensityBackend = Literal["numpy", "numba"]
+MeanIntensityBackend = Literal[IntensityBackend, "gpu"]
 
 
 def _numba_kernels() -> ModuleType:
@@ -19,13 +20,25 @@ def _numba_kernels() -> ModuleType:
     return _kernels
 
 
-def mean_intensity(image: Image, *, backend: IntensityBackend = "numpy") -> float:
+def _gpu_backend() -> ModuleType:
+    try:
+        from . import _gpu
+    except ModuleNotFoundError as error:
+        if error.name != "torch":
+            raise
+        raise ImportError("Install mide[gpu] to use the GPU backend") from error
+    return _gpu
+
+
+def mean_intensity(image: Image, *, backend: MeanIntensityBackend = "numpy") -> float:
     """Return the mean of the unshifted pixels, with float32 output."""
     check_image(image)
     if backend == "numpy":
         return float(image.mean(dtype=np.float32))
     if backend == "numba":
         return float(_numba_kernels().mean_intensity(image[None, :, :])[0])
+    if backend == "gpu":
+        return float(_gpu_backend().mean_intensity(image))
     raise ValueError(f"Unknown intensity backend: {backend}")
 
 
