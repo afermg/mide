@@ -81,14 +81,3 @@ GPU tests are opt-in. With an idle, compatible CUDA device selected, run:
 ```sh
 MIDE_TEST_GPU=1 uv run --locked --extra gpu --extra numba --group test pytest -q tests/test_gpu.py
 ```
-
-## Release setup
-
-- GitHub's `pypi` deployment environment requires review by `afermg` and
-  allows deployments only from tags matching `v*`.
-- PyPI's Trusted Publisher targets `afermg/mide`, workflow `release.yaml`,
-  and environment `pypi`. No PyPI API token is needed.
-
-Publish a GitHub Release with a `v`-prefixed tag that matches the version in
-`pyproject.toml`. Approve the `pypi` deployment to upload the wheel and source
-distribution.
